@@ -5,7 +5,7 @@ import autoTable from "jspdf-autotable";
 import { Plus, Trash2, FileText, Upload, Euro, RefreshCw, LayoutDashboard, CheckCircle2, Clock, BarChart3, Download, Save, Users } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-// UPDATE: Das Archiv speichert jetzt alle Details der Rechnung
+// FIXED: id ist jetzt zwingend erforderlich (kein ? mehr)
 interface ArchivedInvoice {
   id: string;
   number: string;
@@ -13,7 +13,7 @@ interface ArchivedInvoice {
   recipientName: string;
   fullRecipient: string;
   sender: string;
-  items: { id?: string; desc: string; hours: number; rate: number }[];
+  items: { id: string; desc: string; hours: number; rate: number }[]; 
   taxRate: number;
   paymentTerms: number;
   customPaymentText: string;
@@ -22,7 +22,6 @@ interface ArchivedInvoice {
   status: "Offen" | "Bezahlt";
 }
 
-// Interface für das Adressbuch
 interface Customer {
   id: string;
   name: string;
@@ -41,7 +40,6 @@ export default function InvoiceGenerator() {
   const [paymentTerms, setPaymentTerms] = useState<number>(14);
   const [taxRate, setTaxRate] = useState<number>(19);
   
-  // Initialer Zustand mit ID für flüssige Listen-Animationen
   const [items, setItems] = useState([{ id: "init-1", desc: "Projektarbeit", hours: 1, rate: 80 }]);
   const [logo, setLogo] = useState<{ url: string; type: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -209,7 +207,7 @@ export default function InvoiceGenerator() {
       <AnimatePresence mode="wait">
         {view === "create" && (
           <motion.div key="create" variants={pageVariants} initial="initial" animate="animate" exit="exit" className="bg-white p-8 rounded-3xl shadow-lg border border-slate-100">
-            {/* Logo, Meta, Adressen bleiben hier... */}
+            {/* Logo */}
             <div className="mb-8 p-6 bg-slate-50 rounded-2xl border border-slate-100">
               <button onClick={() => fileInputRef.current?.click()} className="flex flex-col items-center gap-3 border-2 border-dashed border-slate-300 p-6 rounded-xl w-full justify-center text-slate-600 hover:bg-white hover:border-emerald-400 hover:text-emerald-600 transition-all group">
                 <Upload size={28} className="text-slate-400 group-hover:text-emerald-500 transition-colors"/> 
@@ -218,6 +216,7 @@ export default function InvoiceGenerator() {
               <input type="file" ref={fileInputRef} onChange={handleLogoUpload} className="hidden" accept="image/png, image/jpeg, image/jpg" />
             </div>
 
+            {/* Metadaten */}
             <div className="grid grid-cols-4 gap-4 mb-8">
               <div><label className="block text-xs font-bold uppercase text-slate-500 mb-2">Rechnungsnr.</label><input className={`${inputStyle} w-full`} value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} /></div>
               <div><label className="block text-xs font-bold uppercase text-slate-500 mb-2">Datum</label><input type="date" className={`${inputStyle} w-full`} value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} /></div>
@@ -225,6 +224,7 @@ export default function InvoiceGenerator() {
               <div><label className="block text-xs font-bold uppercase text-slate-500 mb-2">MwSt.</label><select className={`${inputStyle} w-full`} value={taxRate} onChange={(e) => setTaxRate(Number(e.target.value))}><option value={19}>19%</option><option value={7}>7%</option><option value={0}>0%</option></select></div>
             </div>
 
+            {/* Adressen */}
             <div className="grid grid-cols-2 gap-6 mb-8">
               <div><label className="block text-xs font-bold uppercase text-slate-500 mb-2">Absender</label><textarea className={`${inputStyle} w-full`} rows={4} value={sender} onChange={(e) => setSender(e.target.value)} /></div>
               <div>
@@ -239,12 +239,12 @@ export default function InvoiceGenerator() {
               </div>
             </div>
 
+            {/* Posten */}
             <div className="mb-8"><label className="block text-xs font-bold uppercase text-slate-500 mb-3">Rechnungsposten</label>
               <div className="space-y-3"><AnimatePresence initial={false}>{items.map((item, i) => (<motion.div key={item.id} className="flex gap-3 items-center"><input className={`${inputStyle} flex-1`} placeholder="Leistung" value={item.desc} onChange={(e) => { const n = [...items]; n[i].desc = e.target.value; setItems(n); }} /><input className={`${inputStyle} w-24`} type="number" placeholder="Std" value={item.hours} onChange={(e) => { const n = [...items]; n[i].hours = Number(e.target.value); setItems(n); }} /><input className={`${inputStyle} w-28`} type="number" placeholder="Satz" value={item.rate} onChange={(e) => { const n = [...items]; n[i].rate = Number(e.target.value); setItems(n); }} /><button onClick={() => setItems(items.filter((_, idx) => idx !== i))} className="p-3 text-slate-400 hover:text-red-500"><Trash2 size={20}/></button></motion.div>))}</AnimatePresence></div>
               <button onClick={() => setItems([...items, { id: Date.now().toString(), desc: "", hours: 0, rate: 0 }])} className="mt-4 px-4 py-2 bg-emerald-50 text-emerald-700 font-semibold rounded-lg text-sm flex items-center gap-2 hover:bg-emerald-100"><Plus size={18}/> Zeile hinzufügen</button>
             </div>
 
-            {/* FUSSTEILE WIEDER DA */}
             <div className="bg-slate-50 p-6 rounded-2xl mb-8 space-y-4">
                 <div className="pt-4 border-t">
                     <label className="block text-xs font-bold uppercase text-slate-500 mb-2">Zahlungshinweis (Frei bearbeitbar)</label>
@@ -272,10 +272,9 @@ export default function InvoiceGenerator() {
                 </motion.div>
               ))}
             </div>
-            {/* DARKER TEXT FOR READABILITY */}
             <div className="bg-white rounded-3xl shadow-lg border border-slate-100 overflow-hidden text-slate-900">
                 <table className="w-full text-left">
-                  <thead className="border-b bg-slate-50 text-xs font-bold uppercase text-slate-500"><tr><th className="p-4 pl-6">Nr.</th><th className="p-4">Kunde</th><th className="p-4">Brutto</th><th className="p-4">Status</th><th className="p-4">Aktion</th></tr></thead>
+                  <thead className="border-b bg-slate-50 text-xs font-bold uppercase text-slate-400"><tr><th className="p-4 pl-6">Nr.</th><th className="p-4">Kunde</th><th className="p-4">Brutto</th><th className="p-4">Status</th><th className="p-4">Aktion</th></tr></thead>
                   <tbody>{history.map((inv) => (<tr key={inv.id} className="border-b text-slate-900 font-medium">
                     <td className="p-4 pl-6 font-mono">{inv.number}</td><td className="p-4">{inv.recipientName}</td><td className="p-4">{inv.amount.toFixed(2)} €</td>
                     <td className="p-4"><button onClick={() => toggleStatus(inv.id)} className={`px-3 py-1 rounded-lg text-xs font-bold ${inv.status === "Bezahlt" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{inv.status}</button></td>
